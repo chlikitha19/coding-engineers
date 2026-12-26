@@ -1,18 +1,39 @@
+
 from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import declarative_base, sessionmaker
 from .config import get_settings
 
 settings = get_settings()
 
-connect_args = {"check_same_thread": False} if settings.DATABASE_URL.startswith("sqlite") else {}
+# Normalize PostgreSQL URLs if supplied by a hosting provider
+DATABASE_URL = settings.DATABASE_URL
+
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgres://", "postgresql://", 1
+    )
+
+# SQLite needs a special connection argument
+connect_args = (
+    {"check_same_thread": False}
+    if DATABASE_URL.startswith("sqlite")
+    else {}
+)
 
 engine = create_engine(
-    settings.DATABASE_URL, connect_args=connect_args
+    DATABASE_URL,
+    connect_args=connect_args,
+    pool_pre_ping=True
 )
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
 
 Base = declarative_base()
+
 
 def get_db():
     db = SessionLocal()
@@ -20,6 +41,7 @@ def get_db():
         yield db
     finally:
         db.close()
+
 
 def init_db():
     Base.metadata.create_all(bind=engine)
