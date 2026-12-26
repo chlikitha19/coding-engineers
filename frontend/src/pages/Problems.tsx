@@ -42,9 +42,7 @@ export const Problems: React.FC = () => {
     const fetchTopicsData = async () => {
       try {
         const res = await getTopics();
-        if (res.data) {
-          setTopics(res.data);
-        }
+        setTopics(Array.isArray(res.data) ? res.data : []);
       } catch (err) {
         console.error('Error fetching topics:', err);
       }
@@ -67,7 +65,9 @@ export const Problems: React.FC = () => {
       };
 
       const res = await getProblems(filters);
-      setProblems(res.data?.problems || []);
+      setProblems(
+  Array.isArray(res.data?.problems) ? res.data.problems : []
+);
       setTotalCount(res.data?.total || 0);
       setTotalPages(Math.max(1, res.data?.pages || 1));
     } catch (err) {
